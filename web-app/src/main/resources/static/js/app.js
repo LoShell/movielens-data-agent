@@ -27,7 +27,7 @@ const mlDefaultSteps = [
 
 const cleanVersion = "clean-agent-20260929-124232-bfc440f2";
 const governancePrompt = "请使用默认规则清洗 MovieLens 1M，评估清洗前后的 Accurate、Complete、Unique、Up-to-date、Consistent 五个维度，并说明处理了哪些问题、还有哪些问题无法解决。";
-const taskNotes = {classification: "", clustering: "", reduction: "", governance: governancePrompt};
+const taskNotes = {classification: "", clustering: "", reduction: "", governance: governancePrompt, graph: ""};
 let selectedTaskKind = "classification";
 
 const elements = {
@@ -207,6 +207,7 @@ function selectTaskKind(kind) {
 }
 
 function updateTaskHint() {
+    if (selectedTaskKind === "graph") { elements.taskHint.textContent = "同一训练期图谱上的推荐、社区与链接分析；未指定算法时双算法对照。"; return; }
     if (selectedTaskKind === "governance") {
         elements.taskHint.textContent = "迭代一数据清洗与五维质量评估。";
         return;
@@ -251,6 +252,7 @@ function clusterCount(id) {
 }
 
 function buildTaskPrompt() {
+    if (selectedTaskKind === "graph") return buildGraphPrompt();
     const question = elements.prompt.value.trim();
     if (selectedTaskKind === "governance") {
         if (!question) throw new Error("请输入数据治理问题");
@@ -301,6 +303,7 @@ function buildTaskPrompt() {
 }
 
 function toolsForSelection() {
+    if (selectedTaskKind === "graph") return graphTools();
     if (selectedTaskKind === "governance") return ["run_full_governance"];
     const choices = {
         classification: {both: ["predict_high_rating_lr", "predict_high_rating_tree"],
@@ -540,6 +543,8 @@ function renderCompleted(task) {
 }
 
 function renderMlCompleted(task) {
+    const entries = task.result.toolResults || [{result: task.result}];
+    if (entries[0]?.result?.graphVersion) { renderGraphResults(task, entries); return; }
     const results = task.result.toolResults || [{toolName: task.selectedTool, result: task.result}];
     const provenance = results[0]?.result?.provenance;
     if (!provenance || !results.length) {

@@ -1,3 +1,5 @@
+> 迭代三实现与运行方法见 [graph-analysis/README.md](graph-analysis/README.md)，本地验证结果见 [迭代三开发验收记录](reports/iteration3/validation.md)。Ubuntu/LLM 全链路验收尚待执行。
+
 # MovieLens 数据分析 Agent
 
 大数据分析课程实验项目。系统以 MovieLens 1M 为数据源，分三次迭代建设由 Agent 驱动的数据治理、机器学习分析和知识图谱系统。

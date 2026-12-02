@@ -50,7 +50,22 @@
                     <button type="button" class="task-kind active" data-task-kind="classification" aria-pressed="true">高分分类</button>
                     <button type="button" class="task-kind" data-task-kind="clustering" aria-pressed="false">用户聚类</button>
                     <button type="button" class="task-kind" data-task-kind="reduction" aria-pressed="false">画像降维</button>
+                    <button type="button" class="task-kind" data-task-kind="graph" aria-pressed="false">知识图谱与推荐</button>
                     <button type="button" class="task-kind" data-task-kind="governance" aria-pressed="false">数据治理</button>
+                </div>
+                <section class="card" id="graphStatus" aria-live="polite">正在检查知识图谱…</section>
+                <div class="task-fields hidden" data-task-fields="graph">
+                    <label>任务与算法 <select id="graphAlgorithm">
+                    <option value="recommendation">推荐：两种算法对照</option><option value="content">基于内容推荐</option><option value="item_cf">Item-Item CF</option>
+                    <option value="community">社区：两种算法对照</option><option value="modularity">模块度最大化</option><option value="similarity_kmeans">节点相似度 K-Means</option>
+                    <option value="links">链接分析：两种算法对照</option><option value="pagerank">PageRank</option><option value="topic_pagerank">Topic-Sensitive PageRank</option>
+                    <option value="build">构建并校验知识图谱</option><option value="status">检查知识图谱</option></select></label>
+                    <label>用户 ID <input id="graphUserId" type="number" min="1" placeholder="例如 31"></label>
+                    <label>电影 ID <input id="graphMovieId" type="number" min="1" placeholder="可选目标电影"></label>
+                    <label>主题类型 <input id="graphTopic" placeholder="例如 Comedy"></label>
+                    <label>返回数量 <input id="graphCount" type="number" min="1" max="100" value="10"></label>
+                    <label>社区数（K-Means）<input id="graphClusters" type="number" min="2" max="30" value="8"></label>
+                    <label>排除电影 ID <input id="graphExclude" placeholder="逗号分隔，可选"></label>
                 </div>
                 <div class="task-fields" data-task-fields="classification">
                     <label>用户 ID <input id="classificationUserId" type="number" min="1" step="1" placeholder="例如 31"></label>
@@ -238,5 +253,6 @@
 
 <div id="toast" class="toast" role="status"></div>
 <script src="/js/app.js" defer></script>
+<script src="/js/graph.js" defer></script>
 </body>
 </html>

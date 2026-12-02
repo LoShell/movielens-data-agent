@@ -115,6 +115,12 @@ public class GovernanceTaskService {
             List<com.jhz.movielens.agent.core.ToolObservation> successes = context.getToolObservations()
                     .stream().filter(observation -> observation.result().success()).toList();
             Map<String, Object> result;
+            long graphVersions = successes.stream().map(o -> o.result().data().path("graphVersion").asText(""))
+                    .filter(v -> !v.isBlank()).distinct().count();
+            if (graphVersions > 1) {
+                task.failed("Graph changed between algorithm calls; rerun on one validated graph version.");
+                return;
+            }
             if (successes.size() == 1) {
                 result = jsonTreeConverter.toWebMap(successes.get(0).result().data());
             } else {

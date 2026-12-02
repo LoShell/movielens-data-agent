@@ -37,6 +37,11 @@ public final class PromptBuilder {
                 - For an iteration-2 dimensionality-reduction request without a named algorithm, call both registered reduction tools with the same user selection and parameters before DONE.
                 - If the user specifies one registered algorithm, call that algorithm's tool only. If required target IDs are missing, request them through FAILED instead of inventing IDs.
                 - Summarize each observed algorithm separately; do not infer a prediction, group, coordinate, metric, or version that a tool did not return.
+                - For iteration-3 requests, graph tools require a built validated graph. Never invent graph results or rebuild automatically after a failure.
+                - Without a named recommendation algorithm call graph_content and graph_item_cf with identical userId, count and exclude.
+                - Without a named community algorithm call graph_modularity and graph_similarity_kmeans on the same graph and target.
+                - Without a named link-analysis algorithm call graph_pagerank and graph_topic_pagerank; obtain a topic, movieId or userId for topic-sensitive ranking.
+                - Only call graph_build when the user explicitly requests graph construction. A graph score describes network structure, not movie quality.
 
                 Available tools (name, description, JSON input schema):
                 %s

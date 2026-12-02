@@ -1,0 +1,88 @@
+{
+  "content": {
+    "status": "SUCCEEDED",
+    "graphVersion": "kg-776fbd45d64b5cb0df0b",
+    "algorithm": "content",
+    "metrics": {
+      "candidateCount": 3429,
+      "returnedCount": 10,
+      "evaluationStatus": "OFFLINE_RANKING_EVALUATION_PENDING"
+    },
+    "resources": {
+      "wallSeconds": 5.7392559,
+      "projectionBytes": 1273848
+    }
+  },
+  "item_cf": {
+    "status": "SUCCEEDED",
+    "graphVersion": "kg-776fbd45d64b5cb0df0b",
+    "algorithm": "item_cf",
+    "metrics": {
+      "candidateCount": 3140,
+      "returnedCount": 10,
+      "evaluationStatus": "OFFLINE_RANKING_EVALUATION_PENDING"
+    },
+    "resources": {
+      "wallSeconds": 5.5142424000000005,
+      "projectionBytes": 1273848
+    }
+  },
+  "modularity": {
+    "status": "SUCCEEDED",
+    "graphVersion": "kg-776fbd45d64b5cb0df0b",
+    "algorithm": "modularity",
+    "metrics": {
+      "modularity": 0.6718570036060657,
+      "communityCount": 10,
+      "isolatedNodes": 395,
+      "density": 0.00806708227346836
+    },
+    "resources": {
+      "wallSeconds": 6.5290985,
+      "projectionBytes": 1273848
+    }
+  },
+  "pagerank": {
+    "status": "SUCCEEDED",
+    "graphVersion": "kg-776fbd45d64b5cb0df0b",
+    "algorithm": "pagerank",
+    "metrics": {
+      "iterations": 78,
+      "residualL1": 9.551902552338426e-11,
+      "converged": true
+    },
+    "resources": {
+      "wallSeconds": 5.302711799999999,
+      "projectionBytes": 1273848
+    }
+  },
+  "similarity_kmeans": {
+    "status": "SUCCEEDED",
+    "graphVersion": "kg-776fbd45d64b5cb0df0b",
+    "algorithm": "similarity_kmeans",
+    "metrics": {
+      "modularity": 0.5244550038794863,
+      "communityCount": 8,
+      "isolatedNodes": 395,
+      "density": 0.00806708227346836
+    },
+    "resources": {
+      "wallSeconds": 8.825812000000003,
+      "projectionBytes": 1273848
+    }
+  },
+  "topic_pagerank": {
+    "status": "SUCCEEDED",
+    "graphVersion": "kg-776fbd45d64b5cb0df0b",
+    "algorithm": "topic_pagerank",
+    "metrics": {
+      "iterations": 76,
+      "residualL1": 9.362553361240357e-11,
+      "converged": true
+    },
+    "resources": {
+      "wallSeconds": 5.2545155,
+      "projectionBytes": 1273848
+    }
+  }
+}

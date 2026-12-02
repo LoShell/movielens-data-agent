@@ -1,0 +1,46 @@
+{
+  "status": "SUCCEEDED",
+  "graphVersion": "kg-776fbd45d64b5cb0df0b",
+  "protocol": {
+    "k": 10,
+    "userSample": "first 100 eligible user IDs in sorted order in each split",
+    "candidateSet": "all graph movies excluding training-rated movies",
+    "relevance": "held-out rating >=4; macro average across eligible users",
+    "selection": "fixed algorithms and parameters before test; no tuning",
+    "limitation": "deterministic user subset; offline implicit relevance; not causal or online performance"
+  },
+  "algorithms": {
+    "content": {
+      "validation": {
+        "eligibleUsers": 516,
+        "evaluatedUsers": 100,
+        "precisionAt10": 0.014000000000000004,
+        "recallAt10": 0.004944339517410531,
+        "ndcgAt10": 0.014078304189276374
+      },
+      "test": {
+        "eligibleUsers": 146,
+        "evaluatedUsers": 100,
+        "precisionAt10": 0.005,
+        "recallAt10": 0.012670995670995671,
+        "ndcgAt10": 0.007680090115706532
+      }
+    },
+    "item_cf": {
+      "validation": {
+        "eligibleUsers": 516,
+        "evaluatedUsers": 100,
+        "precisionAt10": 0.14699999999999994,
+        "recallAt10": 0.07745782643897464,
+        "ndcgAt10": 0.16975369899656467
+      },
+      "test": {
+        "eligibleUsers": 146,
+        "evaluatedUsers": 100,
+        "precisionAt10": 0.049,
+        "recallAt10": 0.06853819549546519,
+        "ndcgAt10": 0.0871598047924043
+      }
+    }
+  }
+}
