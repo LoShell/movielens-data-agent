@@ -1,5 +1,3 @@
-> 迭代三实现与运行方法见 [graph-analysis/README.md](graph-analysis/README.md)，本地验证结果见 [迭代三开发验收记录](reports/iteration3/validation.md)。Ubuntu/LLM 全链路验收尚待执行。
-
 # MovieLens 数据分析 Agent
 
 大数据分析课程实验项目。系统以 MovieLens 1M 为数据源，分三次迭代建设由 Agent 驱动的数据治理、机器学习分析和知识图谱系统。
@@ -17,6 +15,38 @@
 迭代一的实验过程、结果分析和截图位置见 [迭代一实验报告.md](迭代一实验报告.md)。
 
 仓库链接：`https://github.com/LoShell/movielens-data-agent`
+
+## 迭代三：知识图谱与图分析
+
+完整方法、结果和限制见 [迭代三实验报告](迭代三实验报告.md)，工具与运行细节见 [graph-analysis/README.md](graph-analysis/README.md)，证据记录见 [验收记录](reports/iteration3/validation.md)。
+
+已实现SQLite训练期知识图谱、六个独立算法工具、图谱构建/状态工具及第三轮页面。Ubuntu构图、推荐评价、Python测试和推荐双算法Agent调用已确认；新版自然语言模式、社区/排名页面链路及追问仍待完整验收。不能视为整轮最终验收通过。
+
+| 工具 | 功能 |
+| --- | --- |
+| graph_build / graph_status | 构建校验图谱 / 检查图谱状态 |
+| graph_content / graph_item_cf | 内容推荐 / Item-Item协同过滤 |
+| graph_modularity / graph_similarity_kmeans | Louvain / 节点相似度K-Means社区发现 |
+| graph_pagerank / graph_topic_pagerank | 全局 / 主题PageRank |
+
+图谱版本 `kg-776fbd45d64b5cb0df0b`，包含5895位用户、3662部电影、18种类型、5793份画像和870609条训练评分关系。验证/测试评分不进入图谱。Ubuntu固定100名测试用户的NDCG@10：内容推荐0.007680、Item-Item CF 0.088196；该结果不是全量用户评价。
+
+### 第三轮冷启动（Ubuntu）
+
+前提：前两轮真实产物、Python依赖、已构建图谱及后端JAR均已存在。日常无需重新清洗、训练或评价，也无需启动Hadoop。
+
+```bash
+cd ~/projects/movielens-data-agent
+.venv-ml/bin/python graph-analysis/graph.py status
+read -rsp '请输入 API Key: ' LLM_API_KEY
+echo
+export LLM_API_KEY
+java -jar web-app/target/web-app-0.1.0-SNAPSHOT.jar
+```
+
+Key必须在启动Java的同一终端设置；已有进程不会获得后来设置的变量。不要将Key写入源码或报告。必要时设置LLM_BASE_URL、LLM_MODEL。代码更新后先执行 `./mvnw -pl web-app -am test package`，依赖安装使用 `.venv-ml/bin/python -m pip install -r graph-analysis/requirements.txt`。首次构图执行 `.venv-ml/bin/python graph-analysis/graph.py build`。
+
+页面访问 `http://localhost:18080`，状态接口 `/api/graph/status`。自然语言模式将全部参数写入问题框；高级表单字段目前仅手动模式读取。推荐示例：“为用户31推荐5部电影，比较两种算法并解释图谱证据。”结果追问用于解释已有报告，不保证重新执行工具。
 
 ## 1. 当前实现
 
@@ -88,7 +118,7 @@ Maven 模块：
 | Windows | 日常开发、单元测试和 Git 管理 |
 | Web 端口 | `18080` |
 
-Windows 只负责开发和纯 Java 测试；涉及 HDFS、YARN、Linux Shell 和最终端到端流程的验收必须在 Ubuntu 进行。完整的软件版本、Hadoop 参数、VirtualBox 网络、端口转发和快照说明见 [ENVIRONMENT.md](ENVIRONMENT.md)。
+前两轮涉及 HDFS、YARN 和 Linux Shell 的全链路在 Ubuntu 验收；第三轮图谱与算法可在 Windows 本地运行，部署后的真实 Agent 链路另在 Ubuntu 验证。完整的软件版本、Hadoop 参数、VirtualBox 网络、端口转发和快照说明见 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
 ## 4. 首次准备
 
@@ -321,7 +351,7 @@ curl -X POST http://localhost:18080/api/tasks \
 - 无法可靠修复的记录采用隔离方式处理，不能表述为已经修复。
 - 当前为单节点教学环境，尚未验证多节点性能、容错和并发任务能力。
 - 任务状态暂存在应用内存中；应用重启后旧任务仍保留在 HDFS，但不会继续出现在当前进程的任务列表中。
-- 当前已登记数据治理及迭代二的六个分类、聚类、降维工具；知识图谱与图分析属于后续迭代。
+- 当前已登记数据治理、迭代二六个分析工具，以及迭代三图谱构建/状态与六个算法工具；验收范围见迭代三报告。
 
 ## 13. 提交与安全
 
