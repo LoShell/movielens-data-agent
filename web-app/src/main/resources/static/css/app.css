@@ -302,3 +302,40 @@ dialog pre { max-height: 68vh; margin: 0; padding: 18px; overflow: auto; color: 
     .task-fields { grid-template-columns: 1fr; }
     .task-kind { flex: 1 1 calc(50% - 8px); }
 }
+
+/* Iteration 3: contained result surfaces and progressive disclosure. */
+.main-content, .view, .ml-result-card, .result-summary-card > div { min-width: 0; }
+.result-summary-card > div:last-child { flex: 1; }
+.ml-result-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.graph-result-card { min-width: 0; padding: 22px; background: #fff; }
+.graph-comparison { grid-column: 1 / -1; padding: 18px 20px; border: 1px solid #dce5f1; border-radius: 12px; background: #f7faff; }
+.graph-comparison h3 { margin: 0 0 12px; }
+.graph-card-header, .graph-movie-heading { display: flex; align-items: center; gap: 12px; }
+.graph-card-header { justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid #e9eef5; }
+.graph-card-header h3 { margin: 0; }
+.graph-pill { padding: 5px 10px; border-radius: 20px; background: #e7f6ee; color: #078154; font-size: 11px; white-space: nowrap; }
+.graph-movie-list { padding: 0; margin: 0; list-style: none; }
+.graph-movie { padding: 18px 0; border-bottom: 1px solid #edf1f6; }
+.graph-movie-heading h4 { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.graph-rank { color: #8a9bb2; font: 12px monospace; }
+.graph-score { font-size: 12px; font-variant-numeric: tabular-nums; color: #526a90; }
+.graph-muted { color: #77879c !important; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.graph-details { margin-top: 12px; min-width: 0; }
+.graph-details summary { cursor: pointer; color: #526c91; padding: 8px 0; font-size: 12px; }
+.graph-details[open] > summary { margin-bottom: 7px; }
+.graph-details pre { max-width: 100%; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; border-radius: 8px; background: #f3f6fb; font: 11px/1.7 monospace; }
+.graph-agent-detail .markdown-body { max-height: 360px; overflow: auto; overflow-wrap: anywhere; }
+.graph-table-wrap { max-width: 100%; overflow-x: auto; }
+.graph-table-wrap table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.graph-table-wrap th, .graph-table-wrap td { text-align: left; padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; max-width: none; }
+.graph-table-wrap th { color: #71819a; background: #f1f5fb; font-weight: 500; }
+.graph-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 18px 0 8px; }
+.graph-stats > div { display: grid; gap: 5px; }
+.graph-stats strong { font-size: 22px; color: #243c5b; font-variant-numeric: tabular-nums; }
+.graph-stats span { font-size: 11px; color: #8090a5; }
+#graphStatus { padding: 18px 20px; margin-top: 16px; background: #f8fbff; box-shadow: none; }
+.graph-community { padding: 14px 0; border-bottom: 1px solid #edf1f6; }
+.graph-result-card svg { display: block; width: 100%; height: auto; }
+.graph-result-card p, .mlProvenance { overflow-wrap: anywhere; }
+@media (max-width: 1000px) { .ml-result-cards { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 600px) { .graph-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } .graph-result-card { padding: 14px; } }

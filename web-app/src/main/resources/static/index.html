@@ -54,8 +54,8 @@
                     <button type="button" class="task-kind" data-task-kind="governance" aria-pressed="false">数据治理</button>
                 </div>
                 <section class="card" id="graphStatus" aria-live="polite">正在检查知识图谱…</section>
-                <div class="task-fields hidden" data-task-fields="graph">
-                    <label>任务与算法 <select id="graphAlgorithm">
+                <details class="hidden graph-advanced" data-task-fields="graph"><summary>高级设置 · 手动选择算法与参数</summary><div class="task-fields">
+                    <label>执行方式 <select id="graphAlgorithm"><option value="auto">由 Agent 理解问题并选择工具</option>
                     <option value="recommendation">推荐：两种算法对照</option><option value="content">基于内容推荐</option><option value="item_cf">Item-Item CF</option>
                     <option value="community">社区：两种算法对照</option><option value="modularity">模块度最大化</option><option value="similarity_kmeans">节点相似度 K-Means</option>
                     <option value="links">链接分析：两种算法对照</option><option value="pagerank">PageRank</option><option value="topic_pagerank">Topic-Sensitive PageRank</option>
@@ -66,7 +66,7 @@
                     <label>返回数量 <input id="graphCount" type="number" min="1" max="100" value="10"></label>
                     <label>社区数（K-Means）<input id="graphClusters" type="number" min="2" max="30" value="8"></label>
                     <label>排除电影 ID <input id="graphExclude" placeholder="逗号分隔，可选"></label>
-                </div>
+                </div></details>
                 <div class="task-fields" data-task-fields="classification">
                     <label>用户 ID <input id="classificationUserId" type="number" min="1" step="1" placeholder="例如 31"></label>
                     <label>电影 ID <input id="classificationMovieId" type="number" min="1" step="1" placeholder="例如 1"></label>

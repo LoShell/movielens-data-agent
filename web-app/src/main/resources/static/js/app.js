@@ -191,6 +191,7 @@ function updateCharacterCount() {
 function selectTaskKind(kind) {
     taskNotes[selectedTaskKind] = elements.prompt.value;
     selectedTaskKind = kind;
+    document.querySelector("#graphStatus").classList.toggle("hidden", kind !== "graph");
     document.querySelectorAll(".task-kind").forEach(button => {
         const active = button.dataset.taskKind === kind;
         button.classList.toggle("active", active);
@@ -200,7 +201,7 @@ function selectTaskKind(kind) {
         group.classList.toggle("hidden", group.dataset.taskFields !== kind);
     });
     elements.prompt.value = taskNotes[kind];
-    elements.prompt.placeholder = kind === "governance" ? "输入数据治理问题" : "补充你希望 Agent 解释的问题（可选）";
+    elements.prompt.placeholder = kind === "graph" ? "例如：给用户31推荐10部电影，比较两种算法并解释推荐原因" : kind === "governance" ? "输入数据治理问题" : "补充你希望 Agent 解释的问题（可选）";
     updateTaskHint();
     updateCharacterCount();
     if (!currentTask) renderSteps(kind === "governance" ? defaultSteps : mlDefaultSteps);
@@ -391,8 +392,11 @@ function renderStatus(task) {
     elements.progressValue.textContent = `${progress}%`;
     elements.selectedTool.textContent = task?.selectedTool || "—";
     elements.lastUpdated.textContent = formatClock(task?.updatedAt);
-    renderSteps(task?.steps?.length ? task.steps
-        : selectedTaskKind === "governance" ? defaultSteps : mlDefaultSteps);
+    const graphTask = task?.selectedTool?.startsWith("graph_") || task?.prompt?.includes("迭代三") || (!task?.selectedTool && selectedTaskKind === "graph");
+    if (graphTask) {
+        const finished = status === "SUCCEEDED";
+        renderSteps([["AGENT_PLANNING","理解请求"],["TOOL_CALL","调用图谱工具"],["AGENT_SUMMARIZING","解释与核对"],["COMPLETED","完成"]].map(([code,label],i)=>({code,label,status: finished ? "SUCCEEDED" : status === "FAILED" ? (i===0 ? "FAILED" : "PENDING") : i===0 && !task?.selectedTool ? "RUNNING" : i===1 && task?.selectedTool ? "RUNNING" : "PENDING"})));
+    } else renderSteps(task?.steps?.length ? task.steps : selectedTaskKind === "governance" ? defaultSteps : mlDefaultSteps);
     updateElapsed();
 }
 
@@ -543,6 +547,9 @@ function renderCompleted(task) {
 }
 
 function renderMlCompleted(task) {
+    elements.mlResultContent.querySelector(".eyebrow").textContent="ITERATION 2";
+    elements.mlResultContent.querySelector("h2").textContent="机器学习分析结果";
+    elements.mlResultContent.querySelectorAll(".graph-agent-detail").forEach(n=>n.remove());
     const entries = task.result.toolResults || [{result: task.result}];
     if (entries[0]?.result?.graphVersion) { renderGraphResults(task, entries); return; }
     const results = task.result.toolResults || [{toolName: task.selectedTool, result: task.result}];
