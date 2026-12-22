@@ -1,6 +1,7 @@
 """Run the four controlled experiment pairs and audit their saved evidence."""
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
@@ -8,7 +9,7 @@ from pathlib import Path
 import sys
 
 from iteration4 import GENRES, ROOT, save_json
-from iteration4_harness import Runner
+from iteration4_harness import Runner, prompt
 
 
 CASES = [(f'E{i}', kind, batch, mode)
@@ -70,6 +71,24 @@ def check_ptc_row(row, report):
         check_fields(row.get('validation', {}), validation, label)
 
 
+def summary_rows(value, batch, expected):
+    # Adapt only the outer container. Never infer metrics from the reference report.
+    if isinstance(value, dict) and len(value) == 1:
+        key, inner = next(iter(value.items()))
+        if key in ('rows', 'summary', 'results', 'data', 'Action'):
+            value = inner
+    if not batch and isinstance(value, dict) and 'genre' in value:
+        value = [value]
+    if not isinstance(value, list) or len(value) != expected or not all(isinstance(r, dict) for r in value):
+        shape = type(value).__name__
+        if isinstance(value, dict):
+            shape += f' keys={list(value)[:12]}'
+        elif isinstance(value, list):
+            shape += f' length={len(value)}, types={[type(v).__name__ for v in value[:10]]}'
+        raise ValueError(f'Unexpected PTC summary shape: expected {expected} row(s), got {shape}')
+    return value
+
+
 def audit_run(directory):
     result = read_json(directory / 'result.json')
     require(result['status'] == 'succeeded', f'{directory.name}: {result.get("error")}')
@@ -100,7 +119,7 @@ def audit_run(directory):
     else:
         require(bool(returned), 'PTC did not return a program summary')
         rows = json.loads(returned[-1]['stdout'])
-        require(isinstance(rows, list) and len(rows) == len(reports), 'Unexpected PTC summary shape')
+        rows = summary_rows(rows, result['batch'], len(reports))
         forbidden = ('checks', 'originalNeighbors', 'reducedNeighbors', 'candidates', 'center')
         encoded = '\n'.join(item['stdout'] for item in returned)
         require(not any(f'"{key}"' in encoded for key in forbidden), 'PTC returned detailed records')
@@ -165,6 +184,28 @@ def verify(root):
     print(json.dumps(pairs, ensure_ascii=False, indent=2))
 
 
+def check_resume(root, args):
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    files = ('iteration4.py', 'iteration4_harness.py', 'experiment.py')
+    config = dict(model=args.model, baseUrl=args.base_url.rstrip('/'), temperature=.1, maxTokens=4096,
+                  sourceHashes={name: digest(Path(__file__).with_name(name)) for name in files},
+                  splitManifestHash=digest(args.prepared / 'split-manifest.json'),
+                  profilesHash=digest(args.prepared / 'profiles.npz'))
+    require((root / 'E1' / 'result.json').is_file(), f'No E1 result in {root}')
+    for case, kind, batch, mode in CASES:
+        directory = root / case
+        if not directory.exists():
+            continue
+        print(f'[{case}] checking saved evidence', flush=True)
+        result, _ = audit_run(directory)
+        for key, value in dict(config, kind=kind, batch=batch, mode=mode, prompt=prompt(kind, batch)).items():
+            require(result[key] == value, f'{case}: incompatible {key}, refusing to resume')
+        if mode == 'ptc':
+            audit_pair(root, f'E{int(case[1:])-1}', case)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('operation', choices=('run', 'verify'))
@@ -172,13 +213,22 @@ def main():
     parser.add_argument('--prepared', type=Path, default=ROOT/'artifacts/iteration4/prepared')
     parser.add_argument('--model', default=os.environ.get('LLM_MODEL'))
     parser.add_argument('--base-url', default=os.environ.get('LLM_BASE_URL', 'https://api.deepseek.com'))
+    parser.add_argument('--resume', action='store_true', help='Audit and reuse saved runs without overwriting them')
     args = parser.parse_args()
+    if args.resume and args.operation != 'run':
+        parser.error('--resume requires run')
     root = args.output.resolve()
     if args.operation == 'run':
         if not args.model or not (os.environ.get('LLM_API_KEY') or os.environ.get('DEEPSEEK_API_KEY')):
             parser.error('Configure the model and API key in this shell first')
-        root.mkdir(parents=True, exist_ok=False)
+        if args.resume:
+            check_resume(root, args)
+        else:
+            root.mkdir(parents=True, exist_ok=False)
         for case, kind, batch, mode in CASES:
+            if args.resume and (root / case).exists():
+                print(f'[{case}] reused audited result', flush=True)
+                continue
             print(f'[{case}] {kind} {"batch" if batch else "specialized"} {mode}', flush=True)
             result = Runner(kind, mode, batch, root/case, args.prepared, args.model, args.base_url).run()
             write_summary(root)
