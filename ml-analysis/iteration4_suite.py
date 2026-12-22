@@ -231,7 +231,7 @@ def check_resume(root, args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('operation', choices=('run', 'verify'))
+    parser.add_argument('operation', choices=('run', 'verify', 'inspect'))
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--prepared', type=Path, default=ROOT/'artifacts/iteration4/prepared')
     parser.add_argument('--model', default=os.environ.get('LLM_MODEL'))
@@ -241,6 +241,13 @@ def main():
     if args.resume and args.operation != 'run':
         parser.error('--resume requires run')
     root = args.output.resolve()
+    if args.operation == 'inspect':
+        require((root / 'E1').is_dir(), f'No E1 in {root}')
+        for case, *_ in CASES:
+            if (root / case).exists():
+                audit_run(root / case)
+                print(f'[{case}] audit passed')
+        return
     if args.operation == 'run':
         if not args.model or not (os.environ.get('LLM_API_KEY') or os.environ.get('DEEPSEEK_API_KEY')):
             parser.error('Configure the model and API key in this shell first')
