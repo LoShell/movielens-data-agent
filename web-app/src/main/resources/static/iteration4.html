@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harness 实验台 · MovieLens</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:3vw;background:#f3f6fb;color:#102743;font:16px/1.6 system-ui}
+a,small{color:#2161ac;text-decoration:none}section{background:white;padding:24px;border:1px solid #dde5ef;border-radius:16px;margin:18px 0;overflow:auto}
+h1,h2,p{margin:6px 0 14px}h2{font-size:19px}p{color:#48607b}select,input,button{font:inherit;border:1px solid #cfdae6;padding:8px;border-radius:8px;margin:4px 2px;max-width:100%}
+button{background:#155fd2;color:white;cursor:pointer;padding:8px 18px}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:#f3f7fb;padding:14px}
+summary{cursor:pointer;margin:12px 0}strong{color:#007660}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:8px;text-align:right;border-bottom:1px solid #e4ebf2}td:first-child,th:first-child{text-align:left}
+</style>
+<a href="/">← MovieLens · 返回 Agent 工作台</a>
+<h1>Harness 实验台</h1>
+<p>输入任务关键词选择实验，确认后使用课程预设 Prompt。改变执行模式不会改变用户 Prompt。</p>
+<section><small>01　现场运行 / LIVE</small>
+<h2>选择分析任务</h2>
+<input id="query" style="width:100%" placeholder="例如：用 PTC 批量分析十类电影的 PCA 降维">
+<select id="kind" aria-label="算法"><option value="pca">PCA 降维</option><option value="kmeans">K-means 聚类</option></select>
+<select id="scope" aria-label="范围"><option value="single">Action 专项</option><option value="batch">十类批量</option></select>
+<select id="mode" aria-label="模式"><option value="standard">Standard</option><option value="ptc">PTC</option></select>
+<input type="password" id="pin" size="14" autocomplete="off" placeholder="启动终端 PIN">
+<button id="run">运行一次</button>
+<p>现场执行将消耗 API 额度。PTC 仅运行通过模板校验的程序。历史结果见下方，无需调用模型。</p>
+<strong id="progress" role="status"></strong><div id="report"></div></section>
+<section><small>02　历史对照 / OFFLINE</small><h2>读取正式实验目录</h2>
+<p>选择包含 E1–E8 的 formal 目录。文件在浏览器本地读取，不会上传。可选择 Windows 上的原始结果。</p>
+<input type="file" id="folder" webkitdirectory multiple><div id="history"></div></section>
+<script>
+const el=id=>document.getElementById(id);
+function choose(){
+ const q=el('query').value;
+ el('kind').value=/聚类|k[- ]?means/i.test(q)?'kmeans':'pca';
+ el('mode').value=/ptc|程序化/i.test(q)?'ptc':'standard';
+ el('scope').value=/批量|十种|十类|10类|batch/i.test(q)?'batch':'single';
+}
+el('query').oninput=choose;
+el('query').value=sessionStorage.getItem('demo4')||'';
+sessionStorage.removeItem('demo4'); choose();
+function add(parent,tag,value){
+ const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;
+}
+function details(root,title,value,open=false){
+ if(value==null)return;
+ const d=add(root,'details','');d.open=open;add(d,'summary',title);
+ add(d,'pre',typeof value==='string'?value:JSON.stringify(value,null,2));
+}
+function show(root,d){
+ root.replaceChildren();
+ if(d.totalTokens!=null)add(root,'h2',d.totalTokens+' Token　输入 '+d.inputTokens+' / 输出 '+d.outputTokens+'　·　'+d.durationSeconds.toFixed(1)+' 秒');
+ add(root,'p',(d.model||'')+'　模型请求 '+(d.modelRequests||0)+' 次　业务调用 '+(d.genres||[]).length+' 次　'+(d.genres||[]).join(' → '));
+ details(root,'用户 Prompt',d.prompt);
+ details(root,'模型生成的 TypeScript',d.generated,true);
+ details(root,'工具回传内容',d.returned);
+ details(root,'模型回答',d.answer,true);
+}
+el('run').onclick=async()=>{
+ const key=el('pin').value.trim();
+ if(!key){el('progress').textContent='请填写 Java 启动终端中的演示 PIN';return}
+ const headers={'X-Demo-Pin':key,'Content-Type':'application/json'};
+ const params=Object.fromEntries(['kind','scope','mode'].map(k=>[k,el(k).value]));
+ async function request(path,options={}){
+  const r=await fetch('/api/iteration4/'+path,{headers,cache:'no-store',...options});
+  if(!r.ok)throw Error(({403:'PIN 不正确',404:'请检查演示开关或任务 ID',409:'已有任务运行中'})[r.status]||'请求失败 '+r.status);
+  return r.json();
+ }
+ const controls=document.querySelectorAll('section:first-of-type input,select,button');
+ controls.forEach(c=>c.disabled=true);
+ el('report').replaceChildren();el('progress').textContent='正在启动…';
+ try{
+  const {id}=await request('run',{method:'POST',body:JSON.stringify(params)});
+  const start=Date.now();
+  for(;;){
+   const d=await request('status/'+id);
+   el('progress').textContent=(d.stage||'启动中')+' · '+Math.round((Date.now()-start)/1000)+' 秒　'+(d.error||'')+'　'+id;
+   if(d.status==='done'||d.status==='failed'){show(el('report'),d);break}
+   if(!el('report').querySelector('details[open]'))show(el('report'),d);
+   await new Promise(resolve=>setTimeout(resolve,1200));
+  }
+ }catch(e){el('progress').textContent=e.message}
+ finally{controls.forEach(c=>c.disabled=false)}
+};
+el('folder').onchange=async event=>{
+ const root=el('history'); root.replaceChildren();
+ try{
+  const files=new Map([...event.target.files].map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
+  const read=async path=>{if(!files.has(path))throw Error('缺少 '+path);return JSON.parse(await files.get(path).text())};
+  const pairs=await read('comparison.json');
+  if(pairs.length!==4||!pairs.every(p=>p.verified===true))throw Error('请选取已通过四组审计的目录');
+  const table=add(root,'table','');
+  const line=add(table,'tr','');
+  for(const v of ['历史任务','Standard','PTC','节省率','报告比较'])add(line,'th',v);
+  const view=add(root,'div','');
+  for(const pair of pairs){
+   const tr=add(table,'tr','');add(tr,'td',pair.task+(pair.batch?' 批量':' 专项'));
+   for(const k of ['standard','ptc']){
+    const id=pair[k], r=await read(id+'/result.json');
+    if(r.totalTokens!==pair[k+'Tokens']||r.mode!==k||r.status!=='succeeded')throw Error('数据不匹配 '+id);
+    add(add(tr,'td',''),'button',id+' · '+r.totalTokens).onclick=async()=>{
+     try{
+      const m=await read(id+'/messages.json');
+      const code=m.flatMap(x=>x.tool_calls||[]).filter(c=>c.function.name==='run_typescript').map(c=>JSON.parse(c.function.arguments).code);
+      show(view,{...r,genres:r.businessCalls.map(c=>c.genre),answer:m.at(-1).content,generated:code.length?code.join('\n'):null,returned:m.filter(x=>x.role==='tool').map(x=>JSON.parse(x.content))});
+     }catch(e){view.textContent=e.message}
+    };
+   }
+   add(tr,'td',pair.savingsPercent.toFixed(2)+'%');add(tr,'td',pair.reportsExactlyEqual?'精确相等':'容差通过');
+  }
+ }catch(e){root.textContent=e.message}
+};
+</script></html>
