@@ -89,6 +89,31 @@ def summary_rows(value, batch, expected):
     return value
 
 
+def detail_paths(value, path='$'):
+    forbidden = {'checks', 'originalNeighbors', 'reducedNeighbors', 'candidates', 'center'}
+    if isinstance(value, list):
+        for i, item in enumerate(value):
+            yield from detail_paths(item, f'{path}[{i}]')
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if key in forbidden:
+                yield f'{path}.{key}'
+            else:
+                yield from detail_paths(item, f'{path}.{key}')
+
+
+def check_outputs(returned, case):
+    for index, output in enumerate(returned, 1):
+        raw = output['stdout']
+        try:
+            paths = list(detail_paths(json.loads(raw)))
+        except json.JSONDecodeError:
+            raise ValueError(f'{case} tool #{index}: expected JSON stdout') from None
+        if paths:
+            raise ValueError(f'{case} tool #{index}: PTC returned detailed records '
+                             f'({len(paths)} paths): {", ".join(paths[:6])}')
+
+
 def audit_run(directory):
     result = read_json(directory / 'result.json')
     require(result['status'] == 'succeeded', f'{directory.name}: {result.get("error")}')
@@ -120,9 +145,7 @@ def audit_run(directory):
         require(bool(returned), 'PTC did not return a program summary')
         rows = json.loads(returned[-1]['stdout'])
         rows = summary_rows(rows, result['batch'], len(reports))
-        forbidden = ('checks', 'originalNeighbors', 'reducedNeighbors', 'candidates', 'center')
-        encoded = '\n'.join(item['stdout'] for item in returned)
-        require(not any(f'"{key}"' in encoded for key in forbidden), 'PTC returned detailed records')
+        check_outputs(returned, directory.name)
         for row, report in zip(rows, reports):
             check_ptc_row(row, report)
             if report['kind'] == 'kmeans' and not result['batch'] and report['status'] == 'succeeded':
