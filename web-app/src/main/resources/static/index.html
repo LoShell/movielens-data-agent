@@ -16,6 +16,7 @@
         <nav aria-label="主导航">
             <a class="nav-item active" data-view="agent" href="#agent"><span>✦</span>Agent 工作台</a>
             <a class="nav-item" data-view="results" href="#results"><span>▤</span>结果与报告</a>
+            <a class="nav-item" href="/iteration4.html"><span>◇</span>Harness 实验台</a>
         </nav>
         <div class="sidebar-note">
             <span class="dot online"></span> Hadoop 3.5.0
@@ -254,5 +255,15 @@
 <div id="toast" class="toast" role="status"></div>
 <script src="/js/app.js" defer></script>
 <script src="/js/graph.js" defer></script>
+<script>
+document.getElementById('startButton').addEventListener('click', function(e) {
+    const q = document.getElementById('promptInput').value;
+    if (!/迭代[四4]|第四次迭代|PTC|Harness/i.test(q)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sessionStorage.setItem('demo4', q);
+    location.assign('/iteration4.html');
+}, true);
+</script>
 </body>
 </html>
