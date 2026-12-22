@@ -1,28 +1,57 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harness 实验台 · MovieLens</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:3vw;background:#f3f6fb;color:#102743;font:16px/1.6 system-ui}
-a,small{color:#2161ac;text-decoration:none}section{background:white;padding:24px;border:1px solid #dde5ef;border-radius:16px;margin:18px 0;overflow:auto}
-h1,h2,p{margin:6px 0 14px}h2{font-size:19px}p{color:#48607b}select,input,button{font:inherit;border:1px solid #cfdae6;padding:8px;border-radius:8px;margin:4px 2px;max-width:100%}
-button{background:#155fd2;color:white;cursor:pointer;padding:8px 18px}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:#f3f7fb;padding:14px}
-summary{cursor:pointer;margin:12px 0}strong{color:#007660}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:8px;text-align:right;border-bottom:1px solid #e4ebf2}td:first-child,th:first-child{text-align:left}
+*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#132c49;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#0b213e;color:white}main,.top{width:min(1240px,94%);margin:auto}.top,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.top{padding:17px 0;justify-content:space-between}
+a{color:#d8e9ff;text-decoration:none}header b{letter-spacing:.03em}header b:before{content:"M";display:inline-block;border-radius:9px;padding:2px 9px;margin-right:10px;background:#216cf0}
+main{padding:22px 0 60px}section,article,.note{min-width:0;background:white;padding:22px;border:1px solid #dbe4ef;border-radius:16px;margin:14px 0}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:28px}h2{font-size:19px}p,small,label{color:#4d627b}small{font-size:13px}label{display:grid;gap:5px;font-size:14px}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;gap:12px;margin:12px 0}
+input,select,button{min-width:0;font:inherit;color:inherit;border:1px solid #c8d5e4;border-radius:9px;padding:9px 12px;background:white;max-width:100%}
+button{background:#155fd2;border-color:transparent;color:white;cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:wait}
+#query{width:100%}#progress{display:block;color:#065c59;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{border-top:4px solid #2757ae;margin:0}article.ptc{border-top-color:#008371}
+.note{background:#e5f3ef;color:#10594e;border-color:#c1e5da}
+.num{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:8px;background:#e8edf4;border-radius:6px;overflow:hidden;margin:10px 0}.track div{height:100%;background:#2757ae}.ptc .track div{background:#008371}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:#f3f6fa;padding:14px;font:14px/1.65 monospace}
+summary{cursor:pointer;padding:11px 0;font-weight:600;color:#234e86}details{border-top:1px solid #e2eaf3;margin-top:6px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4ebf2}th{background:#f1f5fa}
+.answer{overflow-wrap:anywhere}.answer p{color:#19334d}.answer h3{margin-top:14px;font-size:16px}.answer code{padding:2px 4px;background:#edf2f9}.answer ul,.answer ol{padding-left:22px}
+.answer table{white-space:normal;min-width:320px}.answer td{min-width:72px}.answer blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #bed1e7}
+#history button{padding:5px 10px}#history .grid{margin-top:14px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}section,article{padding:15px}}
 </style>
-<a href="/">← MovieLens · 返回 Agent 工作台</a>
+</head>
+<body>
+<header><div class="top"><b>MovieLens　/　数据分析 Agent</b><a href="/">← 返回工作台</a></div></header>
+<main>
 <h1>Harness 实验台</h1>
-<p>输入任务关键词选择实验，确认后使用课程预设 Prompt。改变执行模式不会改变用户 Prompt。</p>
-<section><small>01　现场运行 / LIVE</small>
-<h2>选择分析任务</h2>
-<input id="query" style="width:100%" placeholder="例如：用 PTC 批量分析十类电影的 PCA 降维">
-<select id="kind" aria-label="算法"><option value="pca">PCA 降维</option><option value="kmeans">K-means 聚类</option></select>
-<select id="scope" aria-label="范围"><option value="single">Action 专项</option><option value="batch">十类批量</option></select>
-<select id="mode" aria-label="模式"><option value="standard">Standard</option><option value="ptc">PTC</option></select>
-<input type="password" id="pin" size="14" autocomplete="off" placeholder="启动终端 PIN">
-<button id="run">运行一次</button>
-<p>现场执行将消耗 API 额度。PTC 仅运行通过模板校验的程序。历史结果见下方，无需调用模型。</p>
-<strong id="progress" role="status"></strong><div id="report"></div></section>
-<section><small>02　历史对照 / OFFLINE</small><h2>读取正式实验目录</h2>
-<p>选择包含 E1–E8 的 formal 目录。文件在浏览器本地读取，不会上传。可选择 Windows 上的原始结果。</p>
-<input type="file" id="folder" webkitdirectory multiple><div id="history"></div></section>
+<p>比较完整报告与程序摘要进入模型上下文后的 Token 消耗。</p>
+<section id="live">
+<h2>01　现场运行</h2>
+<label>关键词选择任务 · 实际发送课程预设 Prompt
+<input id="query" placeholder="例如：使用 PTC 批量执行 K-means 聚类"></label>
+<div class="controls">
+<label>算法<select id="kind"><option value="pca">PCA 降维</option><option value="kmeans">K-means 聚类</option></select></label>
+<label>范围<select id="scope"><option value="single">Action 专项</option><option value="batch">十类批量</option></select></label>
+<label>模式<select id="mode"><option value="standard">Standard</option><option value="ptc">PTC</option></select></label>
+<label>启动终端 PIN<input type="password" id="pin" autocomplete="off" placeholder="本次启动口令"></label>
+<button id="run">运行一次</button></div>
+<small>调用模型会消耗 API 额度。PTC 演示仅执行校验通过的固定模板。每项任务保留两种模式最近一次成功结果，刷新后清空。</small>
+<strong id="progress" role="status"></strong><div id="report"></div>
+</section>
+<div id="compare"></div>
+<section><h2>02　历史对照</h2>
+<p>选择 Windows 上含 E1–E8 的 formal 目录，点击任一编号展开同组对照。仅在本机浏览器读取，不上传、不调用模型。</p>
+<input type="file" aria-label="选择正式实验目录" id="folder" webkitdirectory multiple>
+<div id="history"></div></section>
+</main>
 <script>
 const el=id=>document.getElementById(id);
 function choose(){
@@ -42,15 +71,98 @@ function details(root,title,value,open=false){
  const d=add(root,'details','');d.open=open;add(d,'summary',title);
  add(d,'pre',typeof value==='string'?value:JSON.stringify(value,null,2));
 }
-function show(root,d){
- root.replaceChildren();
- if(d.totalTokens!=null)add(root,'h2',d.totalTokens+' Token　输入 '+d.inputTokens+' / 输出 '+d.outputTokens+'　·　'+d.durationSeconds.toFixed(1)+' 秒');
- add(root,'p',(d.model||'')+'　模型请求 '+(d.modelRequests||0)+' 次　业务调用 '+(d.genres||[]).length+' 次　'+(d.genres||[]).join(' → '));
- details(root,'用户 Prompt',d.prompt);
- details(root,'模型生成的 TypeScript',d.generated,true);
- details(root,'工具回传内容',d.returned);
- details(root,'模型回答',d.answer,true);
+// Render the subset used by the experiment answers; never interpret model HTML.
+function inline(node,text){
+ const pieces=text.split(/(\*\*[^*]+\*\*|\x60[^\x60]+\x60)/g);
+ pieces.forEach((part,i)=>{
+  if(i%2===0)node.append(document.createTextNode(part));
+  else if(part.startsWith('**'))add(node,'strong',part.slice(2,-2));
+  else add(node,'code',part.slice(1,-1));
+ });
 }
+function markdown(root,value){
+ const lines=String(value).replace(/\r\n?/g,'\n').split('\n');
+ const cells=x=>x.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+ let list=null;
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim();
+  const item=line.match(/^([-*+]|\d+\.)\s+(.+)/);
+  if(item){
+   const type=/^\d/.test(item[1])?'ol':'ul';
+   if(!list||list.localName!==type)list=add(root,type,'');
+   inline(add(list,'li',''),item[2]); continue;
+  }
+  list=null;
+  if(!line)continue;
+  if(line.startsWith('\x60\x60\x60')){
+   const block=[];
+   while(++i<lines.length&&!lines[i].trim().startsWith('\x60\x60\x60'))block.push(lines[i]);
+   add(root,'pre',block.join('\n'));continue;
+  }
+  const next=lines[i+1]||'';
+  if(line.includes('|')&&next.includes('|')&&cells(next).every(c=>/^:?-{2,}:?$/.test(c))){
+   const wrap=add(root,'div','');wrap.className='scroll';
+   const table=add(wrap,'table','');
+   function row(s,tag){
+    const tr=add(table,'tr','');
+    cells(s).forEach(c=>inline(add(tr,tag,''),c));
+   }
+   row(line,'th'); i++;
+   while(i+1<lines.length&&lines[i+1].includes('|'))row(lines[++i],'td');
+   continue;
+  }
+  if(/^---+$/.test(line)){add(root,'hr','');continue}
+  const tag=/^#{1,6}\s/.test(line)?'h3':line.startsWith('>')?'blockquote':'p';
+  inline(add(root,tag,''),line.replace(/^(#{1,6}\s+|>\s*)/,''));
+ }
+}
+const fmt=n=>n.toLocaleString('en-US');
+function card(grid,d,mode,peak){
+ const box=add(grid,'article','');box.className=mode;
+ add(box,'h2',mode==='standard'?'Standard · 完整报告':'PTC · 程序摘要');
+ if(!d){add(box,'p','本任务尚未运行此模式。切换模式后点击「运行一次」。');return}
+ add(box,'small',d.label);
+ add(box,'div',fmt(d.totalTokens)+' Token').className='num';
+ const track=add(box,'div','');track.className='track';
+ add(track,'div','').style.width=(100*d.totalTokens/peak)+'%';
+ add(box,'p','输入 '+fmt(d.inputTokens)+'　输出 '+fmt(d.outputTokens)+'　执行 '+d.durationSeconds.toFixed(1)+' 秒');
+ add(box,'p',d.model+' · 模型请求 '+d.modelRequests+' 次 · 业务调用 '+d.genres.length+' 次');
+ add(box,'small',d.genres.join(' → '));
+ details(box,'用户 Prompt',d.prompt);
+ details(box,'模型生成的 TypeScript',d.generated);
+ details(box,'工具回传内容',d.returned);
+ const answer=add(box,'details','');answer.open=true;
+ add(answer,'summary','模型回答');
+ const body=add(answer,'div','');body.className='answer';markdown(body,d.answer||'无回答');
+ details(box,'查看回答原文',d.answer);
+}
+function compare(root,pair,title,live){
+ root.replaceChildren();
+ const a=pair.standard,b=pair.ptc;
+ if(!a&&!b)return;
+ add(root,'h2',title);
+ if(a&&b){
+  const diff=a.totalTokens-b.totalTokens;
+  const note=a.prompt===b.prompt&&a.model===b.model&&a.totalTokens>0?
+   'PTC '+(diff>=0?'节省 ':'增加 ')+fmt(Math.abs(diff))+' Token（'+(100*Math.abs(diff)/a.totalTokens).toFixed(2)+'%） · 输入差（Standard − PTC） '+fmt(a.inputTokens-b.inputTokens)+' · 执行耗时差 '+(b.durationSeconds-a.durationSeconds).toFixed(1)+' 秒（PTC − Standard）':
+   '模型或 Prompt 不匹配，暂不计算节省率。';
+  add(root,'div',note+(live?'　现场结果仅通过单次审计。':'')).className='note';
+ }
+ const grid=add(root,'div','');grid.className='grid';
+ const peak=Math.max(a?.totalTokens||0,b?.totalTokens||0,1);
+ for(const mode of ['standard','ptc'])card(grid,pair[mode],mode,peak);
+}
+const cache=new Map();
+const taskKey=()=>el('kind').value+'/'+el('scope').value;
+function refresh(){
+ const title=el('kind').value==='pca'?'PCA':'K-means';
+ compare(el('compare'),cache.get(taskKey())||{},title+(el('scope').value==='batch'?' 十类批量':' Action 专项')+' · 现场对照',true);
+}
+function changeTask(){
+ el('progress').textContent='';el('report').replaceChildren();refresh();
+}
+el('query').oninput=()=>{choose();changeTask()};
+for(const k of ['kind','scope','mode'])el(k).onchange=()=>{el('query').value='';changeTask()};
 el('run').onclick=async()=>{
  const key=el('pin').value.trim();
  if(!key){el('progress').textContent='请填写 Java 启动终端中的演示 PIN';return}
@@ -61,7 +173,7 @@ el('run').onclick=async()=>{
   if(!r.ok)throw Error(({403:'PIN 不正确',404:'请检查演示开关或任务 ID',409:'已有任务运行中'})[r.status]||'请求失败 '+r.status);
   return r.json();
  }
- const controls=document.querySelectorAll('section:first-of-type input,select,button');
+ const controls=document.querySelectorAll('#live input,#live select,#run');
  controls.forEach(c=>c.disabled=true);
  el('report').replaceChildren();el('progress').textContent='正在启动…';
  try{
@@ -69,40 +181,74 @@ el('run').onclick=async()=>{
   const start=Date.now();
   for(;;){
    const d=await request('status/'+id);
-   el('progress').textContent=(d.stage||'启动中')+' · '+Math.round((Date.now()-start)/1000)+' 秒　'+(d.error||'')+'　'+id;
-   if(d.status==='done'||d.status==='failed'){show(el('report'),d);break}
-   if(!el('report').querySelector('details[open]'))show(el('report'),d);
+   el('progress').textContent=(d.stage||'启动中')+' · 页面等待 '+Math.round((Date.now()-start)/1000)+' 秒 · '+id+' '+(d.error||'');
+   if(d.status==='done'){
+    const pair=cache.get(taskKey())||{};
+    pair[params.mode]={...d,label:'单次审计通过 · '+new Date().toLocaleTimeString()};
+    cache.set(taskKey(),pair);el('report').replaceChildren();refresh();break;
+   }
+   if(d.status==='failed'){
+    el('report').replaceChildren();
+    add(el('report'),'p','本次失败。下方已有对照仍为此前成功结果。');
+    details(el('report'),'未通过的程序',d.generated); break;
+   }
+   if(!el('report').querySelector('details[open]')){
+    el('report').replaceChildren();
+    details(el('report'),'用户 Prompt',d.prompt);
+    details(el('report'),'模型生成的 TypeScript',d.generated);
+    details(el('report'),'工具回传内容',d.returned);
+   }
    await new Promise(resolve=>setTimeout(resolve,1200));
   }
- }catch(e){el('progress').textContent=e.message}
+ }catch(e){el('progress').textContent=e.message+'。已显示的对照来自此前成功的运行。'}
  finally{controls.forEach(c=>c.disabled=false)}
 };
+function parseJSON(v){try{return JSON.parse(v)}catch{return v}}
+function historical(r,m,id){
+ const code=m.flatMap(x=>x.tool_calls||[]).filter(c=>c.function.name==='run_typescript').map(c=>parseJSON(c.function.arguments).code);
+ const returned=m.filter(x=>x.role==='tool').map(x=>{
+  const data=parseJSON(x.content);
+  return r.mode==='ptc'&&typeof data?.stdout==='string'?parseJSON(data.stdout):data;
+ });
+ return {...r,label:id+' · 历史记录',genres:r.businessCalls.map(c=>c.genre),answer:m.at(-1).content,
+         generated:code.length?code.join('\n'):null,returned};
+}
+let selection=0;
 el('folder').onchange=async event=>{
- const root=el('history'); root.replaceChildren();
+ const root=el('history'), seq=++selection;
+ root.replaceChildren();
  try{
   const files=new Map([...event.target.files].map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
-  const read=async path=>{if(!files.has(path))throw Error('缺少 '+path);return JSON.parse(await files.get(path).text())};
+  const read=async path=>{if(!files.has(path))throw Error('缺少 '+path);return JSON.parse((await files.get(path).text()).replace(/^\uFEFF/,''))};
   const pairs=await read('comparison.json');
-  if(pairs.length!==4||!pairs.every(p=>p.verified===true))throw Error('请选取已通过四组审计的目录');
-  const table=add(root,'table','');
-  const line=add(table,'tr','');
-  for(const v of ['历史任务','Standard','PTC','节省率','报告比较'])add(line,'th',v);
-  const view=add(root,'div','');
+  if(pairs.length!==4||!pairs.every(p=>p.verified===true))throw Error('请选择通过四组审计的正式实验目录');
+  const wrap=document.createElement('div');wrap.className='scroll';
+  const table=add(wrap,'table',''),header=add(table,'tr','');
+  for(const v of ['历史任务','Standard','PTC','节省率','已保存的审计结论'])add(header,'th',v);
+  const view=document.createElement('div');
+  const ids=new Set();
   for(const pair of pairs){
-   const tr=add(table,'tr','');add(tr,'td',pair.task+(pair.batch?' 批量':' 专项'));
+   const title=(pair.task==='pca'?'PCA':'K-means')+(pair.batch?' 批量':' 专项');
+   const tr=add(table,'tr',''),data={};add(tr,'td',title);
    for(const k of ['standard','ptc']){
     const id=pair[k], r=await read(id+'/result.json');
-    if(r.totalTokens!==pair[k+'Tokens']||r.mode!==k||r.status!=='succeeded')throw Error('数据不匹配 '+id);
-    add(add(tr,'td',''),'button',id+' · '+r.totalTokens).onclick=async()=>{
-     try{
-      const m=await read(id+'/messages.json');
-      const code=m.flatMap(x=>x.tool_calls||[]).filter(c=>c.function.name==='run_typescript').map(c=>JSON.parse(c.function.arguments).code);
-      show(view,{...r,genres:r.businessCalls.map(c=>c.genre),answer:m.at(-1).content,generated:code.length?code.join('\n'):null,returned:m.filter(x=>x.role==='tool').map(x=>JSON.parse(x.content))});
-     }catch(e){view.textContent=e.message}
+    if(!/^E[1-8]$/.test(id)||ids.has(id)||r.totalTokens!==pair[k+'Tokens']||r.mode!==k||
+       r.status!=='succeeded'||r.kind!==pair.task||r.batch!==pair.batch||r.inputTokens+r.outputTokens!==r.totalTokens)
+       throw Error('数据不匹配 '+id);
+    ids.add(id);
+    data[k]=historical(r,await read(id+'/messages.json'),id);
+    add(add(tr,'td',''),'button',id+' · '+fmt(r.totalTokens)).onclick=()=>{
+     compare(view,data,title+' · 历史对照',false);
+     const focus=view.querySelector('article.'+k);
+     focus.tabIndex=-1;focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest'});
     };
    }
-   add(tr,'td',pair.savingsPercent.toFixed(2)+'%');add(tr,'td',pair.reportsExactlyEqual?'精确相等':'容差通过');
+   const rate=100*(1-data.ptc.totalTokens/data.standard.totalTokens);
+   if(!Number.isFinite(pair.savingsPercent)||Math.abs(rate-pair.savingsPercent)>0.01||
+      data.standard.prompt!==data.ptc.prompt||data.standard.model!==data.ptc.model)throw Error(title+' 对照数据不一致');
+   add(tr,'td',rate.toFixed(2)+'%');add(tr,'td',pair.reportsExactlyEqual?'精确相等':'容差通过');
   }
- }catch(e){root.textContent=e.message}
+  if(seq===selection)root.replaceChildren(wrap,view);
+ }catch(e){if(seq===selection)root.textContent=e.message}
 };
-</script></html>
+</script></body></html>
