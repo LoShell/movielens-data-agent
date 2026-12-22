@@ -110,9 +110,38 @@ async function evaluate(genre: string) {
   appendFileSync(config.accessLog, JSON.stringify({genre, cached:false})+'\\n');
   return JSON.parse(result.stdout);
 }
-const tools = {evaluate};
+// Project the program output before it crosses the model boundary.
+function compactRow(r: any) {
+  const {genre, kind, status, counts, sampleCount, worstSample} = r;
+  const {fit, validation, test} = counts;
+  const base = {genre, kind, status, counts: {fit, validation, test}};
+  if (status !== 'succeeded') return {...base, reason: r.reason};
+  const {userId, retainedCount, silhouette} = worstSample;
+  if (kind === 'pca') {
+    const {dimension, compressionRatio, testRetention, testRMSE, acceptance,
+           fallbackCandidateCount, allTestFallbackCandidateCount} = r;
+    const selected = dimension === 18
+      ? {variance: null, validationRetention: 1, validationRMSE: 0}
+      : (r.candidates?.find(c => c.dimension === dimension) ?? r.validation);
+    const {variance, validationRetention, validationRMSE} = selected;
+    return {...base, dimension, compressionRatio, testRetention, testRMSE, acceptance,
+            fallbackCandidateCount, allTestFallbackCandidateCount, sampleCount,
+            validation: {variance, validationRetention, validationRMSE},
+            worstSample: {userId, retainedCount}};
+  }
+  const {k, validationSilhouette, testSilhouette, meanSquaredCenterDistance,
+         needsReviewCount, allTestNeedsReviewCount} = r;
+  const clusters = config.batch ? undefined : r.clusters.map(c => ({
+    cluster: c.cluster, testCount: c.testCount, testShare: c.testShare,
+    preferences: c.preferences.map(({genre, weight}) => ({genre, weight}))
+  }));
+  return {...base, k, validationSilhouette, testSilhouette, meanSquaredCenterDistance,
+          needsReviewCount, allTestNeedsReviewCount, sampleCount, clusters,
+          worstSample: {userId, silhouette}};
+}
+const tools = {evaluate, summarize: compactRow};
 '''
-        configuration = {'genres': GENRES if self.batch else ['Action'], 'output': str(self.output),
+        configuration = {'batch': self.batch, 'genres': GENRES if self.batch else ['Action'], 'output': str(self.output),
                          'bridge': str(bridge), 'kind': self.kind, 'python': sys.executable,
                          'prepared': str(self.prepared), 'log': str(call_log),
                          'accessLog': str(self.output / 'ptc-report-access.jsonl'),
@@ -129,7 +158,21 @@ const tools = {evaluate};
                 self.calls = [json.loads(line) for line in call_log.read_text(encoding='utf-8').splitlines()]
         if result.returncode:
             raise ValueError('PTC program failed: ' + result.stderr)
-        return {'stdout': result.stdout, 'stderr': result.stderr}
+        # Preserve raw output locally. Reapply the same idempotent projection even
+        # if generated code printed a full report instead of calling summarize.
+        program.with_suffix('.stdout').write_text(result.stdout, encoding='utf-8')
+        program.with_suffix('.stderr').write_text(result.stderr, encoding='utf-8')
+        projector = self.output / 'project-summary.mts'
+        projector.write_text(preamble.replace('CONFIG', json.dumps(configuration)) + """
+const value = JSON.parse(readFileSync(0, 'utf8'));
+const rows = Array.isArray(value) ? value : [value];
+console.log(JSON.stringify(rows.map(compactRow)));
+""", encoding='utf-8')
+        projected = subprocess.run(['node', str(projector)], input=result.stdout, capture_output=True,
+                                   encoding='utf-8', env=environment, timeout=30)
+        if projected.returncode:
+            raise ValueError(f'Invalid PTC summary; inspect {program.with_suffix(".stdout")}')
+        return {'stdout': projected.stdout, 'stderr': ''}
 
     def run(self):
         started = time.monotonic()
@@ -143,34 +186,16 @@ const tools = {evaluate};
             schemas = [business_schema(self.kind, self.batch)]
         else:
             system = common + (' Use run_typescript to execute a TypeScript program. '
-                     'The report has kind, genre, status, counts (fit/validation/test), candidates, sampleCount, '
-                     'checks, worstSample. PCA adds dimension, compressionRatio, testRetention, testRMSE, '
-                     'acceptance, fallbackCandidateCount (sample), allTestFallbackCandidateCount. '
-                     'Kmeans adds k, validationSilhouette, testSilhouette, meanSquaredCenterDistance, '
-                     'clusters, needsReviewCount (sample), allTestNeedsReviewCount. '
-                     'PCA validation metrics are in candidates.find(c => c.dimension === report.dimension): '
-                     'variance, validationRetention, validationRMSE. If dimension is 18, explicitly report '
-                     'identity fallback, validation.variance=null, validationRetention=1 and validationRMSE=0. '
-                     'Never print checks, neighbor lists, reportKeys, or full candidates arrays. '
-                     'Keep those detailed records on disk. Print only genre, kind, status, reason, counts, '
-                     'selected dimension/k, compressionRatio, selected validation metrics, test metrics, '
-                     'acceptance, sampleCount, sample and all-test risk counts, and a compact worstSample '
-                     '(userId plus retainedCount or silhouette, with no neighbor arrays). '
-                     'For specialized clustering additionally print cluster counts/shares and top-three preferences, '
-                     'in clusters: [{cluster, testCount, testShare, preferences}]; copy preferences as is, '
-                     'but omit full centers and assignment lists. For batch clustering omit cluster details. '
-                     'Call each genre once and extract these fields in the same program. '
-                     'Repeated report access reuses the saved report without repeating analysis. '
-                     'Risk flags do not mean an automatic fallback was executed. '
-                     'Use await tools.evaluate(genre) to call the same single-genre business tool. '
-                     'This returns a complete report and saves details. For batch tasks use a sequential loop. '
-                     'Return exactly one JSON array of summary rows in task order via console.log(JSON.stringify(rows)), '
-                     'including just one row for a specialized task. Each row includes genre, kind, status, counts. '
-                     'For PCA use validation: {variance, validationRetention, validationRMSE}, dimension, compressionRatio, '
-                     'testRetention, testRMSE, acceptance, fallbackCandidateCount, allTestFallbackCandidateCount. '
-                     'For clustering use k, validationSilhouette, testSilhouette, meanSquaredCenterDistance, '
-                     'needsReviewCount, allTestNeedsReviewCount. Both include sampleCount and worstSample. '
-                     'Do not print full reports. Do not access files, network, child processes, or environment yourself. '
+                     'Use exactly this pattern with the requested genres in order: '
+                     'const rows = []; for (const genre of genres) { '
+                     'const report = await tools.evaluate(genre); rows.push(tools.summarize(report)); } '
+                     'console.log(JSON.stringify(rows)); '
+                     'Define genres as the literal array from the task, even for Action alone. '
+                     'tools.evaluate saves and returns the complete single-genre report. '
+                     'tools.summarize projects it to all required metrics, including the selected validation '
+                     'metrics and compact worst sample. Do not print raw reports or other text. '
+                     'Risk counts do not mean an automatic fallback was executed. '
+                     'Do not access files, network, child processes, or environment yourself. '
                      'Output raw TypeScript without markdown fences in the code argument.')
             schemas = [{'type': 'function', 'function': {'name': 'run_typescript',
                 'description': 'Run TypeScript, receive only the printed summary.',
